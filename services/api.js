@@ -351,10 +351,7 @@ export function unwrap(res) {
 
 export async function prefetchInitialData() {
   await resolveApiBase();
-  const token = await getAuthToken();
-  const jobs = [apiGet('/v1/getzoneDetailWithBikeCountList').catch(() => {})];
-  if (token) jobs.push(apiGet('/vehicles/models').catch(() => {}));
-  await Promise.all(jobs);
+  await apiGet('/v1/getzoneDetailWithBikeCountList').catch(() => {});
 }
 
 // ---------------------------------------------------------------------------
@@ -395,7 +392,15 @@ export async function fetchRiderProfile(mobile, options = {}) {
 export async function deleteRiderAccount(mobile) {
   const clean = last10(mobile);
   if (clean.length !== 10) throw new Error('Could not identify your account.');
-  const res = await request('DELETE', '/renters', { mobiles: [clean] });
+  let res;
+  try {
+    res = await request('DELETE', '/renters', { mobiles: [clean] });
+  } catch (err) {
+    if (err?.status === 409 && !err.data?.message && !err.data?.error) {
+      err.message = 'Finish your active ride before deleting your account.';
+    }
+    throw err;
+  }
   unwrap(res);
   API_CACHE.clear();
   return res;

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getAuthToken } from '../services/api';
 import { fetchZoneFleet } from '../services/fleet';
 import { canonicalZoneName } from '../utils/zones';
 
@@ -16,10 +15,6 @@ export default function useFleet(target) {
     const zoneTarget = targetRef.current;
     if (!zoneTarget) {
       setState({ status: 'idle', vehicles: [], zone: null, error: '' });
-      return;
-    }
-    if (!(await getAuthToken())) {
-      if (id === request.current) setState({ status: 'auth', vehicles: [], zone: null, error: '' });
       return;
     }
     setState((s) => (s.status === 'ready' && forceRefresh ? s : { status: 'loading', vehicles: [], zone: null, error: '' }));

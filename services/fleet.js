@@ -4,7 +4,11 @@ import {
   canonicalZoneName,
   filterZoneVehicles,
   findZone,
+  isPublicFleetMissing,
   isServiceZone,
+  loadFleetSource,
+  parsePublicFleet,
+  publicFleetPath,
   modelKey,
   normalizeZone,
   vehicleInZone,
@@ -105,6 +109,8 @@ export function toVehicleCard(entry, zone) {
   };
 }
 
+const publicOpts = (forceRefresh = false) => ({ forceRefresh, timeout: 30000, anonymous: true });
+
 export async function fetchZoneFleet(target, { forceRefresh = false } = {}) {
   const zones = await fetchZones({ forceRefresh });
   const label = canonicalZoneName(target);
@@ -114,14 +120,34 @@ export async function fetchZoneFleet(target, { forceRefresh = false } = {}) {
     err.code = 'ZONE_NOT_FOUND';
     throw err;
   }
-  const [vehicles, models] = await Promise.all([
-    fetchZoneVehicles(zone, { forceRefresh, zones }),
-    apiGet('/vehicles/models', { forceRefresh, timeout: 30000 }).then(asList).catch(() => []),
-  ]);
+  const source = await loadFleetSource(zone, {
+    get: async (path) => unwrap(await apiGet(path, publicOpts(forceRefresh))),
+    getToken: getAuthToken,
+    loadLegacy: async () => {
+      const [vehicles, models] = await Promise.all([
+        fetchZoneVehicles(zone, { forceRefresh, zones }),
+        apiGet('/vehicles/models', { forceRefresh, timeout: 30000 }).then(asList).catch(() => []),
+      ]);
+      return { vehicles, models };
+    },
+  });
+  const resolved = (source.zone && findZone(zones, source.zone)) || zone;
   return {
-    zone,
-    vehicles: buildFleet(vehicles, models, zone).map((entry) => toVehicleCard(entry, zone)),
+    zone: resolved,
+    vehicles: buildFleet(source.vehicles, source.models, resolved).map((entry) => toVehicleCard(entry, resolved)),
   };
+}
+
+export async function fetchZoneModels(zone) {
+  if (canonicalZoneName(zone)) {
+    try {
+      return parsePublicFleet(unwrap(await apiGet(publicFleetPath(zone), publicOpts()))).models;
+    } catch (err) {
+      if (!isPublicFleetMissing(err)) throw err;
+    }
+  }
+  if (!(await getAuthToken())) return [];
+  return asList(await apiGet('/vehicles/models', { timeout: 30000 }));
 }
 
 export function packagePriceLabel(pkg) {

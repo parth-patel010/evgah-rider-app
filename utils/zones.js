@@ -257,3 +257,35 @@ export function buildFleet(vehicles, models, zone) {
     };
   });
 }
+
+export function publicFleetPath(zone) {
+  return `/v1/fleet?zone=${encodeURIComponent(canonicalZoneName(zone))}`;
+}
+
+// Older backends either lack /v1/fleet or guard it behind auth.
+export function isPublicFleetMissing(err) {
+  return err?.status === 404 || err?.status === 401;
+}
+
+export function parsePublicFleet(data) {
+  if (!data || !Array.isArray(data.vehicles)) throw new Error('Unexpected response from the server.');
+  return {
+    zone: typeof data.zone === 'string' ? data.zone : '',
+    vehicles: data.vehicles,
+    models: Array.isArray(data.models) ? data.models : [],
+  };
+}
+
+export async function loadFleetSource(zone, { get, getToken, loadLegacy }) {
+  try {
+    return parsePublicFleet(await get(publicFleetPath(zone)));
+  } catch (err) {
+    if (!isPublicFleetMissing(err)) throw err;
+  }
+  if (!(await getToken())) {
+    const err = new Error('Sign in to see available vehicles.');
+    err.status = 401;
+    throw err;
+  }
+  return loadLegacy();
+}

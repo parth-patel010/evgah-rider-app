@@ -135,6 +135,7 @@ export default function ProfileScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const load = useCallback(async () => {
     let phone = last10(profile?.phone);
@@ -227,13 +228,16 @@ export default function ProfileScreen({
           style: 'destructive',
           onPress: async () => {
             setDeleting(true);
+            setDeleteError('');
             try {
               await deleteRiderAccount(mobile);
               Alert.alert('Account deleted', 'Your account has been deleted.');
               onLogout?.();
             } catch (err) {
               setDeleting(false);
-              Alert.alert('Could not delete account', err?.message || 'Please try again or contact support.');
+              const message = err?.message || 'Please try again or contact support.';
+              setDeleteError(message);
+              Alert.alert('Could not delete account', message);
             }
           },
         },
@@ -332,6 +336,7 @@ export default function ProfileScreen({
             </Card>
           </View>
         ))}
+        {deleteError ? <Notice tone="error" text={deleteError} /> : null}
       </Screen>
       <TabBar active="profile" handlers={{ home: onOpenHome, rides: onOpenMyRide, scan: onOpenScan, wallet: onOpenWallet }} />
     </View>

@@ -7,8 +7,8 @@ import { Button, Card, Chip, Footer, Hero, Notice, Screen, useCompact } from '..
 import { VehicleImage } from '../components/VehicleCard';
 import { Text, TextInput } from '../theme/Text';
 import { colors, fonts, gradients, radii, spacing, typography } from '../theme';
-import { apiGet, resolveMediaUrl } from '../services/api';
-import { packagePriceLabel, withPackage } from '../services/fleet';
+import { resolveMediaUrl } from '../services/api';
+import { fetchZoneModels, packagePriceLabel, withPackage } from '../services/fleet';
 import { modelKey } from '../utils/zones';
 import { alignTripWithPlan, formatDateTime } from '../utils/booking';
 import { drivingDistanceKm, getDeviceLocation, placeLocation, reverseGeocode, searchPlaces } from '../utils/maps';
@@ -39,15 +39,14 @@ export default function VehicleDetailsScreen({ vehicle, trip, selectedZone, onBa
 
   useEffect(() => {
     let alive = true;
-    apiGet('/vehicles/models', { timeout: 30000 })
-      .then((res) => {
-        const models = res?.data || [];
+    fetchZoneModels(vehicle?.zone || zoneName)
+      .then((models) => {
         const hit = models.find((m) => (vehicle?.modelId != null && String(m.id) === String(vehicle.modelId)) || modelKey(m.name) === modelKey(vehicle?.name));
         if (alive && hit) setModel(hit);
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [vehicle?.modelId, vehicle?.name]);
+  }, [vehicle?.modelId, vehicle?.name, vehicle?.zone, zoneName]);
 
   const gallery = useMemo(() => {
     const urls = [model.main_image, ...asList(model.gallery_images)]
