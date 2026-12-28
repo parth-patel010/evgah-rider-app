@@ -10,7 +10,7 @@ import { colors, fonts, gradients, radii, spacing, typography } from '../theme';
 import { apiGet, resolveMediaUrl } from '../services/api';
 import { packagePriceLabel, withPackage } from '../services/fleet';
 import { modelKey } from '../utils/zones';
-import { formatDateTime } from '../utils/booking';
+import { alignTripWithPlan, formatDateTime } from '../utils/booking';
 import { drivingDistanceKm, getDeviceLocation, placeLocation, reverseGeocode, searchPlaces } from '../utils/maps';
 
 const DELIVERY_RATE_PER_KM = 30;
@@ -150,7 +150,7 @@ export default function VehicleDetailsScreen({ vehicle, trip, selectedZone, onBa
           <Card style={{ gap: spacing.sm }}>
             {zoneName ? <Info icon="location-outline" label="Pickup zone" value={zoneName} /> : null}
             {trip?.pickupAt ? <Info icon="calendar-outline" label="Start" value={formatDateTime(trip.pickupAt)} /> : null}
-            {trip?.dropAt ? <Info icon="time-outline" label="End" value={formatDateTime(trip.dropAt)} /> : null}
+            {trip?.dropAt ? <Info icon="time-outline" label="End" value={formatDateTime(alignTripWithPlan(trip, card).dropAt)} /> : null}
           </Card>
         ) : null}
 

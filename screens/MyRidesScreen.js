@@ -459,13 +459,13 @@ export default function MyRidesScreen({
 
             <Image
               source={CITY_SCOOTER_HERO}
-              style={styles.heroScooter}
+              style={[styles.heroScooter, compact && { height: 40, width: 56 }]}
               contentFit="contain"
             />
           </View>
 
           {/* Unified Glass Telemetry Strip */}
-          <View style={styles.glassSummaryBar}>
+          <View style={[styles.glassSummaryBar, compact && { marginTop: 6, paddingVertical: 4 }]}>
             {DASHBOARD_STATS.map((stat, idx) => (
               <React.Fragment key={stat.id}>
                 {idx > 0 ? <View style={styles.glassStatDivider} /> : null}
